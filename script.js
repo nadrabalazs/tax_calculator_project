@@ -1,105 +1,93 @@
-let myChart = null; // Globális változó a diagramnak
+let myChart = null;
 
-// Családi kedvezmény mezők ki/bekapcsolása
-document.getElementById('familyDiscount').addEventListener('change', function() {
-    const familyDetails = document.getElementById('familyDetails');
-    familyDetails.style.display = this.checked ? 'grid' : 'none';
+// Családi kedvezmény mezők megjelenítése
+document.getElementById('familyDiscount').addEventListener('change', function () {
+    document.getElementById('familyDetails').style.display = this.checked ? 'grid' : 'none';
 });
 
-// Negatív érték letiltása a jövedelem mezőnél gépeléskor / módosításkor
-document.getElementById('grossAmount').addEventListener('input', function() {
-    if (this.value < 0) {
-        this.value = 0;
-    }
+// Negatív érték tiltása gépeléskor
+document.getElementById('grossAmount').addEventListener('input', function () {
+    if (this.value < 0) this.value = 0;
 });
 
 // Számítás indítása a gombra kattintva
 document.getElementById('calcBtn').addEventListener('click', calculateTax);
 
 function calculateTax() {
-    // 1. Bemeneti értékek kiolvasása (negatív érték kiszűrése)
     const incomeType = document.getElementById('incomeType').value;
     let grossAmount = parseFloat(document.getElementById('grossAmount').value) || 0;
-    
-    // Biztonsági ellenőrzés: ha negatív lenne, 0-ra állítjuk
+
     if (grossAmount < 0) {
         grossAmount = 0;
         document.getElementById('grossAmount').value = 0;
     }
-    
+
     const under25 = document.getElementById('under25').checked;
     const under30mother = document.getElementById('under30mother').checked;
     const firstMarriage = document.getElementById('firstMarriage').checked;
     const personalDiscount = document.getElementById('personalDiscount').checked;
     const familyDiscount = document.getElementById('familyDiscount').checked;
 
-    let dependents = parseInt(document.getElementById('dependents').value) || 0;
-    let beneficiaries = parseInt(document.getElementById('beneficiaries').value) || 0;
+    const dependents = Math.max(1, parseInt(document.getElementById('dependents').value) || 1);
+    const beneficiaries = Math.max(0, parseInt(document.getElementById('beneficiaries').value) || 0);
 
-    if (dependents < 0) dependents = 0;
-    if (beneficiaries < 0) beneficiaries = 0;
-
-    // 2. Adóalap és alap SZJA (15%) meghatározása
+    // 1. Adóalap meghatározása
     let taxBase = grossAmount;
-    
-    // Megbízási díjnál 90% a vélelmezett adóalap (10% költséghányad)
-    if (incomeType === 'megbizas') {
+    if (incomeType === 'Megbízási díj') {
         taxBase = grossAmount * 0.90;
+    } else if (incomeType === 'Egyszerűsített foglalkoztatás') {
+        taxBase = 0;
     }
 
     let calculatedSzja = taxBase * 0.15;
-    let szjaDiscount = 0;
 
-    // 3. Valós adókedvezmények kiszámítása (egymástól függetlenül összeadódhatnak)
-
-    // A) 25 év alattiak VAGY 30 év alatti anyák kedvezménye (SZJA mentesség)
-    if (under25 || under30mother) {
-        szjaDiscount += calculatedSzja;
+    // 2. TB járulék (18.5%)
+    let tb = 0;
+    if (incomeType === 'Munkabér') {
+        tb = grossAmount * 0.185;
+    } else if (incomeType === 'Megbízási díj') {
+        tb = taxBase * 0.185;
     }
 
-    // B) Első házasok kedvezménye (havi fix 5 000 Ft adókedvezmény)
+    // 3. Kedvezmények kiszámítása
+    let szjaDiscount = 0;
+
+    if ((under25 || under30mother) && taxBase > 0) {
+        const maxExemptBase = 656785;
+        const exemptBase = Math.min(taxBase, maxExemptBase);
+        szjaDiscount += exemptBase * 0.15;
+    }
+
     if (firstMarriage) {
         szjaDiscount += 5000;
     }
 
-    // C) Személyi kedvezmény (súlyos fogyatékosság esetén, kb. 23 200 Ft/hó)
     if (personalDiscount) {
-        szjaDiscount += 23200; 
+        szjaDiscount += 14500;
     }
 
-    // D) Családi adókedvezmény (gyermekszámtól függő adóalap-csökkentés)
     if (familyDiscount && beneficiaries > 0) {
         let familyTaxBaseDiscount = 0;
         if (beneficiaries === 1) {
-            familyTaxBaseDiscount = 66670; // ~10 000 Ft adókedvezmény
+            familyTaxBaseDiscount = 66670;
         } else if (beneficiaries === 2) {
-            familyTaxBaseDiscount = 133330 * beneficiaries; // ~20 000 Ft / gyerek
+            familyTaxBaseDiscount = 133330 * beneficiaries;
         } else if (beneficiaries >= 3) {
-            familyTaxBaseDiscount = 220000 * beneficiaries; // ~33 000 Ft / gyerek
+            familyTaxBaseDiscount = 220000 * beneficiaries;
         }
         szjaDiscount += familyTaxBaseDiscount * 0.15;
     }
 
-    // A kedvezmény nem lehet több, mint a számított SZJA (negatív SZJA nincs)
     if (szjaDiscount > calculatedSzja) {
         szjaDiscount = calculatedSzja;
     }
 
-    // Végleges fizetendő SZJA
     let finalSzja = calculatedSzja - szjaDiscount;
 
-    // 4. TB Járulék (18.5% - Munkabérnél és megbízásnál)
-    let tb = 0;
-    if (incomeType === 'munkaber') {
-        tb = grossAmount * 0.185;
-    } else if (incomeType === 'megbizas') {
-        tb = taxBase * 0.185;
-    }
-
-    // 5. Nettó bér
+    // 4. Nettó bér
     let netto = grossAmount - finalSzja - tb;
 
-    // 6. Eredmények kiíratása
+    // 5. Eredmények kiírása
     document.getElementById('resGross').innerText = formatFt(grossAmount);
     document.getElementById('resGrossSzja').innerText = formatFt(calculatedSzja);
     document.getElementById('resSzjaDiscount').innerText = "-" + formatFt(szjaDiscount);
@@ -108,12 +96,10 @@ function calculateTax() {
     document.getElementById('resNetto').innerText = formatFt(netto);
 
     document.getElementById('resultsContainer').style.display = 'block';
-
-    // 7. Chart.js Diagram frissítése
     updateChart(netto, finalSzja, tb);
 }
 
-// Segédfüggvény a forint formázásához
+// Segédfüggvény a forint formázához
 function formatFt(amount) {
     return Math.round(amount).toLocaleString('hu-HU') + " Ft";
 }
