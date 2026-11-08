@@ -50,53 +50,62 @@ function calculateTax() {
     }
 
     // 3. Kedvezmények kiszámítása
-    let szjaDiscount = 0;
+    let totalDiscount = 0;
 
     if ((under25 || under30mother) && taxBase > 0) {
         const maxExemptBase = 656785;
         const exemptBase = Math.min(taxBase, maxExemptBase);
-        szjaDiscount += exemptBase * 0.15;
+        totalDiscount += exemptBase * 0.15;
     }
 
     if (firstMarriage) {
-        szjaDiscount += 5000;
+        totalDiscount += 5000;
     }
 
     if (personalDiscount) {
-        szjaDiscount += 14500;
+        totalDiscount += 14500;
     }
 
+    let familyTaxSave = 0;
     if (familyDiscount && beneficiaries > 0) {
-        let familyTaxBaseDiscount = 0;
         if (beneficiaries === 1) {
-            familyTaxBaseDiscount = 66670;
+            familyTaxSave = 10000;
         } else if (beneficiaries === 2) {
-            familyTaxBaseDiscount = 133330 * beneficiaries;
-        } else if (beneficiaries >= 3) {
-            familyTaxBaseDiscount = 220000 * beneficiaries;
+            familyTaxSave = 20000 * beneficiaries;
+        } else {
+            familyTaxSave = 33000 * beneficiaries;
         }
-        szjaDiscount += familyTaxBaseDiscount * 0.15;
     }
 
-    if (szjaDiscount > calculatedSzja) {
-        szjaDiscount = calculatedSzja;
+    let szjaDiscountUsed = Math.min(calculatedSzja, totalDiscount + familyTaxSave);
+    let finalSzja = calculatedSzja - szjaDiscountUsed;
+
+    let remainingFamilySave = Math.max(0, (totalDiscount + familyTaxSave) - calculatedSzja);
+    let tbDiscountUsed = 0;
+    if (familyDiscount && remainingFamilySave > 0 && tb > 0) {
+        tbDiscountUsed = Math.min(tb, remainingFamilySave);
     }
 
-    let finalSzja = calculatedSzja - szjaDiscount;
+    let finalTb = tb - tbDiscountUsed;
+    let allDiscountsApplied = szjaDiscountUsed + tbDiscountUsed;
 
-    // 4. Nettó bér
-    let netto = grossAmount - finalSzja - tb;
+    // 4. Nettó bér és munkáltatói SZOCHO (13%)
+    let netto = grossAmount - finalSzja - finalTb;
+    let szocho = (incomeType === 'Munkabér') ? grossAmount * 0.13 : 0;
+    let totalCost = grossAmount + szocho;
 
     // 5. Eredmények kiírása
     document.getElementById('resGross').innerText = formatFt(grossAmount);
     document.getElementById('resGrossSzja').innerText = formatFt(calculatedSzja);
-    document.getElementById('resSzjaDiscount').innerText = "-" + formatFt(szjaDiscount);
+    document.getElementById('resSzjaDiscount').innerText = "-" + formatFt(allDiscountsApplied);
     document.getElementById('resFinalSzja').innerText = formatFt(finalSzja);
-    document.getElementById('resTb').innerText = formatFt(tb);
+    document.getElementById('resTb').innerText = formatFt(finalTb);
     document.getElementById('resNetto').innerText = formatFt(netto);
+    document.getElementById('resSzocho').innerText = formatFt(szocho);
+    document.getElementById('resTotalCost').innerText = formatFt(totalCost);
 
     document.getElementById('resultsContainer').style.display = 'block';
-    updateChart(netto, finalSzja, tb);
+    updateChart(netto, finalSzja, finalTb);
 }
 
 // Segédfüggvény a forint formázához
