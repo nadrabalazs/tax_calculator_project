@@ -1,4 +1,5 @@
 let myChart = null;
+const STORAGE_KEY = 'adokalkulator_elozmenyek_v2';
 
 // Családi kedvezmény mezők megjelenítése
 document.getElementById('familyDiscount').addEventListener('change', function () {
@@ -12,6 +13,9 @@ document.getElementById('grossAmount').addEventListener('input', function () {
 
 // Számítás indítása a gombra kattintva
 document.getElementById('calcBtn').addEventListener('click', calculateTax);
+
+// Oldal betöltésekor előzmények betöltése
+document.addEventListener('DOMContentLoaded', loadHistory);
 
 function calculateTax() {
     const incomeType = document.getElementById('incomeType').value;
@@ -108,18 +112,55 @@ function calculateTax() {
     updateChart(netto, finalSzja, finalTb);
 }
 
-// Segédfüggvény a forint formázához
+function getHistoryList() {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+        return [];
+    }
+}
+
+function saveHistoryItem(item) {
+    const list = getHistoryList();
+    list.unshift(item);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+    loadHistory();
+}
+
+function loadHistory() {
+    const tbody = document.getElementById('historyTableBody');
+    const list = getHistoryList();
+
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Még nincs mentett számítás.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = '';
+    list.slice(0, 10).forEach((row) => {
+        const discountVal = Number(row.kedvezmeny) || 0;
+        const discountText = discountVal > 0 ? formatFt(discountVal) : '—';
+
+        tbody.innerHTML += `
+            <tr>
+                <td>${row.datum}</td>
+                <td>${row.tipus}</td>
+                <td>${Number(row.brutto).toLocaleString('hu-HU')} Ft</td>
+                <td class="text-green">${discountText}</td>
+                <td><strong>${Number(row.netto).toLocaleString('hu-HU')} Ft</strong></td>
+                <td></td>
+            </tr>
+        `;
+    });
+}
+
 function formatFt(amount) {
     return Math.round(amount).toLocaleString('hu-HU') + " Ft";
 }
 
-// Diagram megrajzolása / frissítése
 function updateChart(netto, szja, tb) {
     const ctx = document.getElementById('taxChart').getContext('2d');
-
-    if (myChart) {
-        myChart.destroy(); // Régi chart törlése újrarajzolás előtt
-    }
+    if (myChart) myChart.destroy();
 
     myChart = new Chart(ctx, {
         type: 'doughnut',
@@ -132,9 +173,7 @@ function updateChart(netto, szja, tb) {
         },
         options: {
             responsive: true,
-            plugins: {
-                legend: { position: 'bottom' }
-            }
+            plugins: { legend: { position: 'bottom' } }
         }
     });
 }
