@@ -11,13 +11,15 @@ document.getElementById('grossAmount').addEventListener('input', function () {
     if (this.value < 0) this.value = 0;
 });
 
-// Számítás indítása a gombra kattintva
-document.getElementById('calcBtn').addEventListener('click', calculateTax);
+// Számítás gomb (számol és elmenti az előzményekbe)
+document.getElementById('calcBtn').addEventListener('click', function () {
+    calculateTax(true);
+});
 
 // Oldal betöltésekor előzmények betöltése
 document.addEventListener('DOMContentLoaded', loadHistory);
 
-function calculateTax() {
+function calculateTax(shouldSave = false) {
     const incomeType = document.getElementById('incomeType').value;
     let grossAmount = parseFloat(document.getElementById('grossAmount').value) || 0;
 
@@ -110,6 +112,26 @@ function calculateTax() {
 
     document.getElementById('resultsContainer').style.display = 'block';
     updateChart(netto, finalSzja, finalTb);
+
+    // 6. Mentés LocalStorage-ba (csak gombnyomásra)
+    if (shouldSave) {
+        saveHistoryItem({
+            datum: new Date().toLocaleString('hu-HU'),
+            tipus: incomeType,
+            brutto: Math.round(grossAmount),
+            kedvezmeny: Math.round(allDiscountsApplied),
+            netto: Math.round(netto),
+            options: {
+                under25,
+                under30mother,
+                firstMarriage,
+                personalDiscount,
+                familyDiscount,
+                dependents,
+                beneficiaries
+            }
+        });
+    }
 }
 
 function getHistoryList() {
