@@ -176,6 +176,26 @@ function loadHistory() {
     });
 }
 
+function clearHistory() {
+    localStorage.removeItem(STORAGE_KEY);
+    loadHistory();
+
+    document.getElementById('resultsContainer').style.display = 'none';
+    document.getElementById('resGross').innerText = '0 Ft';
+    document.getElementById('resGrossSzja').innerText = '0 Ft';
+    document.getElementById('resSzjaDiscount').innerText = '-0 Ft';
+    document.getElementById('resFinalSzja').innerText = '0 Ft';
+    document.getElementById('resTb').innerText = '0 Ft';
+    document.getElementById('resNetto').innerText = '0 Ft';
+    document.getElementById('resSzocho').innerText = '0 Ft';
+    document.getElementById('resTotalCost').innerText = '0 Ft';
+
+    if (myChart) {
+        myChart.destroy();
+        myChart = null;
+    }
+}
+
 function formatFt(amount) {
     return Math.round(amount).toLocaleString('hu-HU') + " Ft";
 }
