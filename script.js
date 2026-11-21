@@ -134,6 +134,32 @@ function calculateTax(shouldSave = false) {
     }
 }
 
+// Korábbi számítás visszatöltése az űrlapba és újraszámolása
+function loadCalculationFromHistory(index) {
+    const list = getHistoryList();
+    const item = list[index];
+    if (!item) return;
+
+    document.getElementById('incomeType').value = item.tipus;
+    document.getElementById('grossAmount').value = item.brutto;
+
+    const opts = item.options || {};
+    document.getElementById('under25').checked = Boolean(opts.under25);
+    document.getElementById('under30mother').checked = Boolean(opts.under30mother);
+    document.getElementById('firstMarriage').checked = Boolean(opts.firstMarriage);
+    document.getElementById('personalDiscount').checked = Boolean(opts.personalDiscount);
+
+    const familyCheck = document.getElementById('familyDiscount');
+    familyCheck.checked = Boolean(opts.familyDiscount);
+    document.getElementById('familyDetails').style.display = familyCheck.checked ? 'grid' : 'none';
+
+    document.getElementById('dependents').value = opts.dependents || 1;
+    document.getElementById('beneficiaries').value = opts.beneficiaries || 1;
+
+    calculateTax(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function getHistoryList() {
     try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
@@ -159,18 +185,18 @@ function loadHistory() {
     }
 
     tbody.innerHTML = '';
-    list.slice(0, 10).forEach((row) => {
+    list.slice(0, 10).forEach((row, idx) => {
         const discountVal = Number(row.kedvezmeny) || 0;
         const discountText = discountVal > 0 ? formatFt(discountVal) : '—';
 
         tbody.innerHTML += `
-            <tr>
+            <tr class="history-row" onclick="loadCalculationFromHistory(${idx})">
                 <td>${row.datum}</td>
                 <td>${row.tipus}</td>
                 <td>${Number(row.brutto).toLocaleString('hu-HU')} Ft</td>
                 <td class="text-green">${discountText}</td>
                 <td><strong>${Number(row.netto).toLocaleString('hu-HU')} Ft</strong></td>
-                <td></td>
+                <td><button type="button" class="btn-load" onclick="event.stopPropagation(); loadCalculationFromHistory(${idx})">Betölt</button></td>
             </tr>
         `;
     });
