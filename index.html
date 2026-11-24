@@ -36,7 +36,7 @@
         <div class="checkbox-grid">
             <label class="checkbox-label">
                 <input type="checkbox" id="under25">
-                <span>25 év alatti fiatalok kedvezménye</span>
+                <span>25 év alattiak kedvezménye (656.785 Ft-ig)</span>
             </label>
 
             <label class="checkbox-label">
@@ -51,7 +51,7 @@
 
             <label class="checkbox-label">
                 <input type="checkbox" id="personalDiscount">
-                <span>Személyi kedvezmény (Súlyos fogyatékosság)</span>
+                <span>Személyi kedvezmény (~14.500 Ft/hó)</span>
             </label>
         </div>
 
@@ -59,22 +59,22 @@
         <div class="family-box">
             <label class="checkbox-label">
                 <input type="checkbox" id="familyDiscount">
-                <strong>Családi adókedvezmény igénybevétele</strong>
+                <strong>Családi adó- és járulékkedvezmény</strong>
             </label>
             
             <div id="familyDetails" class="family-details" style="display: none;">
                 <div class="form-group">
-                    <label for="dependents">Eltartottak száma (gyermekek):</label>
+                    <label for="dependents">Eltartottak száma:</label>
                     <input type="number" id="dependents" value="1" min="1" max="10">
                 </div>
                 <div class="form-group">
-                    <label for="beneficiaries">Ebből kedvezményezett eltartott:</label>
+                    <label for="beneficiaries">Kedvezményezett eltartottak:</label>
                     <input type="number" id="beneficiaries" value="1" min="1" max="10">
                 </div>
             </div>
         </div>
 
-        <button id="calcBtn">Adók kiszámítása</button>
+        <button id="calcBtn">Számítás és Mentés</button>
 
         <!-- Eredmények -->
         <div class="results-container" id="resultsContainer" style="display: none;">
