@@ -13,11 +13,48 @@ document.getElementById('grossAmount').addEventListener('input', function () {
 
 // Számítás gomb (számol és elmenti az előzményekbe)
 document.getElementById('calcBtn').addEventListener('click', function () {
+    hideLoadedBanner();
     calculateTax(true);
 });
 
 // Oldal betöltésekor előzmények betöltése
 document.addEventListener('DOMContentLoaded', loadHistory);
+
+function showLoadedBanner(dateText, typeText) {
+    let banner = document.getElementById('loadedInfoBanner');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'loadedInfoBanner';
+        banner.style.cssText = `
+            margin-bottom: 15px;
+            padding: 10px 14px;
+            background: #eef6fc;
+            border-left: 4px solid #3498db;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #2c3e50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        `;
+        const calcBtn = document.getElementById('calcBtn');
+        calcBtn.parentNode.insertBefore(banner, calcBtn);
+    }
+
+    banner.innerHTML = `
+        <span><strong>Visszatöltve:</strong> ${dateText} (${typeText})</span>
+        <button type="button" onclick="hideLoadedBanner()" style="background:none;border:none;color:#3498db;font-weight:bold;cursor:pointer;">Bezár</button>
+    `;
+    banner.style.display = 'flex';
+}
+
+function hideLoadedBanner() {
+    const banner = document.getElementById('loadedInfoBanner');
+    if (banner) {
+        banner.style.display = 'none';
+    }
+}
 
 function calculateTax(shouldSave = false) {
     const incomeType = document.getElementById('incomeType').value;
@@ -156,6 +193,7 @@ function loadCalculationFromHistory(index) {
     document.getElementById('dependents').value = opts.dependents || 1;
     document.getElementById('beneficiaries').value = opts.beneficiaries || 1;
 
+    showLoadedBanner(item.datum, item.tipus);
     calculateTax(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -205,6 +243,7 @@ function loadHistory() {
 function clearHistory() {
     localStorage.removeItem(STORAGE_KEY);
     loadHistory();
+    hideLoadedBanner();
 
     document.getElementById('resultsContainer').style.display = 'none';
     document.getElementById('resGross').innerText = '0 Ft';
