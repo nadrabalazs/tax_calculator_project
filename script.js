@@ -261,6 +261,28 @@ function clearHistory() {
     }
 }
 
+// TXT fájl letöltése
+function exportToTxt() {
+    const list = getHistoryList();
+    if (!list.length) {
+        alert("Nincs mentett előzmény az exportáláshoz!");
+        return;
+    }
+
+    const lines = list.map(r => {
+        const optsJson = encodeURIComponent(JSON.stringify(r.options || {}));
+        return `${r.datum};${r.tipus};${r.brutto};${r.kedvezmeny};${r.netto};${optsJson}`;
+    });
+    const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'elozmenyek.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
 function formatFt(amount) {
     return Math.round(amount).toLocaleString('hu-HU') + " Ft";
 }
