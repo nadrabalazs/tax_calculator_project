@@ -283,6 +283,45 @@ function exportToTxt() {
     URL.revokeObjectURL(url);
 }
 
+// TXT fájl visszatöltése
+function importFromTxt(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const lines = e.target.result.split(/\r?\n/).filter(Boolean);
+        const parsed = [];
+
+        lines.forEach(line => {
+            const parts = line.split(';');
+            if (parts.length >= 5) {
+                let parsedOpts = {};
+                if (parts[5]) {
+                    try {
+                        parsedOpts = JSON.parse(decodeURIComponent(parts[5]));
+                    } catch {
+                        parsedOpts = {};
+                    }
+                }
+                parsed.push({
+                    datum: parts[0],
+                    tipus: parts[1],
+                    brutto: Number(parts[2]) || 0,
+                    kedvezmeny: Number(parts[3]) || 0,
+                    netto: Number(parts[4]) || 0,
+                    options: parsedOpts
+                });
+            }
+        });
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        loadHistory();
+        event.target.value = '';
+    };
+    reader.readAsText(file, 'utf-8');
+}
+
 function formatFt(amount) {
     return Math.round(amount).toLocaleString('hu-HU') + " Ft";
 }
