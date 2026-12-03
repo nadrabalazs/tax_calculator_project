@@ -125,6 +125,21 @@
                 </div>
             </div>
         </div>
+
+        <!-- Előzmények szekció -->
+        <div class="history-section">
+            <div class="history-header">
+                <div class="section-title" style="margin-bottom:0; border:none;">Korábbi számítások (kattints a visszatöltéshez)</div>
+                <div class="history-actions">
+                    <button type="button" class="btn-secondary" onclick="exportToTxt()">Mentés .txt-be</button>
+                    <label class="btn-secondary file-label">
+                        .txt betöltése
+                        <input type="file" id="txtImportInput" accept=".txt" onchange="importFromTxt(event)" hidden>
+                    </label>
+                    <button type="button" class="btn-danger" onclick="clearHistory()">Törlés</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="script.js"></script>
