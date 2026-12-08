@@ -2,17 +2,17 @@ let myChart = null;
 const STORAGE_KEY = 'adokalkulator_elozmenyek_v2';
 
 // Családi kedvezmény mezők megjelenítése
-document.getElementById('familyDiscount').addEventListener('change', function () {
+document.getElementById('familyDiscount').addEventListener('change', function() {
     document.getElementById('familyDetails').style.display = this.checked ? 'grid' : 'none';
 });
 
 // Negatív érték tiltása gépeléskor
-document.getElementById('grossAmount').addEventListener('input', function () {
+document.getElementById('grossAmount').addEventListener('input', function() {
     if (this.value < 0) this.value = 0;
 });
 
 // Számítás gomb (számol és elmenti az előzményekbe)
-document.getElementById('calcBtn').addEventListener('click', function () {
+document.getElementById('calcBtn').addEventListener('click', function() {
     hideLoadedBanner();
     calculateTax(true);
 });
@@ -289,7 +289,7 @@ function importFromTxt(event) {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = function (e) {
+    reader.onload = function(e) {
         const lines = e.target.result.split(/\r?\n/).filter(Boolean);
         const parsed = [];
 
