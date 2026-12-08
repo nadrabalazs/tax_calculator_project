@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Magyar Adókalkulátor</title>
+    <title>Magyar Adókalkulátor (2026)</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -11,30 +11,32 @@
 
     <div class="container">
         <h1>Magyar Adókalkulátor</h1>
-        <p class="subtitle">Diákprojekt - Összetett adószámítás és kedvezmények</p>
+        <p class="subtitle">Valós 2026-os szabályok & helyi előzménymentés (.txt export/import)</p>
 
+        <!-- Bemeneti űrlap -->
         <div class="form-grid">
             <div class="form-group">
                 <label for="incomeType">Jövedelem típusa:</label>
                 <select id="incomeType">
-                    <option value="munkaber">Munkabér (Munkaviszony)</option>
-                    <option value="megbizas">Megbízási díj (Önálló tevékenység)</option>
-                    <option value="berbeadas">Ingatlan bérbeadás</option>
-                    <option value="egyeb">Egyéb jövedelem</option>
+                    <option value="Munkabér">Munkabér (Munkaviszony)</option>
+                    <option value="Megbízási díj">Megbízási díj (90% adóalap)</option>
+                    <option value="Ingatlan bérbeadás">Ingatlan bérbeadás (15% SZJA)</option>
+                    <option value="Egyszerűsített foglalkoztatás">Egyszerűsített foglalkoztatás (Alkalmi)</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label for="grossAmount">Bruttó jövedelem (Ft / hónap):</label>
-                <input type="number" id="grossAmount" placeholder="Pl. 450000" value="450000">
+                <input type="number" id="grossAmount" placeholder="Pl. 500000" value="500000" min="0">
             </div>
         </div>
 
+        <!-- Kedvezmények -->
         <div class="section-title">Adókedvezmények</div>
         <div class="checkbox-grid">
             <label class="checkbox-label">
                 <input type="checkbox" id="under25">
-                <span>25 év alatti fiatalok kedvezménye</span>
+                <span>25 év alattiak kedvezménye (656.785 Ft-ig)</span>
             </label>
 
             <label class="checkbox-label">
@@ -49,30 +51,32 @@
 
             <label class="checkbox-label">
                 <input type="checkbox" id="personalDiscount">
-                <span>Személyi kedvezmény (Súlyos fogyatékosság)</span>
+                <span>Személyi kedvezmény (~14.500 Ft/hó)</span>
             </label>
         </div>
 
+        <!-- Családi kedvezmény -->
         <div class="family-box">
             <label class="checkbox-label">
                 <input type="checkbox" id="familyDiscount">
-                <strong>Családi adókedvezmény igénybevétele</strong>
+                <strong>Családi adó- és járulékkedvezmény</strong>
             </label>
             
             <div id="familyDetails" class="family-details" style="display: none;">
                 <div class="form-group">
-                    <label for="dependents">Eltartottak száma (gyermekek):</label>
+                    <label for="dependents">Eltartottak száma:</label>
                     <input type="number" id="dependents" value="1" min="1" max="10">
                 </div>
                 <div class="form-group">
-                    <label for="beneficiaries">Ebből kedvezményezett eltartott:</label>
+                    <label for="beneficiaries">Kedvezményezett eltartottak:</label>
                     <input type="number" id="beneficiaries" value="1" min="1" max="10">
                 </div>
             </div>
         </div>
 
-        <button id="calcBtn">Adók kiszámítása</button>
+        <button id="calcBtn">Számítás és Mentés</button>
 
+        <!-- Eredmények -->
         <div class="results-container" id="resultsContainer" style="display: none;">
             <div class="results-grid">
                 <div class="table-wrapper">
@@ -87,7 +91,7 @@
                             <td class="amount" id="resGrossSzja">0 Ft</td>
                         </tr>
                         <tr class="discount-row">
-                            <td>Érvényesített SZJA kedvezmény:</td>
+                            <td>Érvényesített adókedvezmény:</td>
                             <td class="amount text-green" id="resSzjaDiscount">-0 Ft</td>
                         </tr>
                         <tr>
@@ -95,12 +99,20 @@
                             <td class="amount" id="resFinalSzja">0 Ft</td>
                         </tr>
                         <tr>
-                            <td>TB járulék (18.5%):</td>
+                            <td>Fizetendő TB járulék (18.5%):</td>
                             <td class="amount" id="resTb">0 Ft</td>
                         </tr>
                         <tr class="highlight-row">
                             <td><strong>Nettó kézhez kapott bér:</strong></td>
                             <td class="amount text-netto" id="resNetto"><strong>0 Ft</strong></td>
+                        </tr>
+                        <tr class="employer-row">
+                            <td>Munkáltatói SZOCHO (13%):</td>
+                            <td class="amount" id="resSzocho">0 Ft</td>
+                        </tr>
+                        <tr class="employer-row">
+                            <td><strong>Teljes bérköltség:</strong></td>
+                            <td class="amount" id="resTotalCost"><strong>0 Ft</strong></td>
                         </tr>
                     </table>
                 </div>
@@ -111,6 +123,39 @@
                         <canvas id="taxChart"></canvas>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Előzmények szekció -->
+        <div class="history-section">
+            <div class="history-header">
+                <div class="section-title" style="margin-bottom:0; border:none;">Korábbi számítások (kattints a visszatöltéshez)</div>
+                <div class="history-actions">
+                    <button type="button" class="btn-secondary" onclick="exportToTxt()">Mentés .txt-be</button>
+                    <label class="btn-secondary file-label">
+                        .txt betöltése
+                        <input type="file" id="txtImportInput" accept=".txt" onchange="importFromTxt(event)" hidden>
+                    </label>
+                    <button type="button" class="btn-danger" onclick="clearHistory()">Törlés</button>
+                </div>
+            </div>
+            
+            <div class="history-table-wrap">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Dátum</th>
+                            <th>Típus</th>
+                            <th>Bruttó</th>
+                            <th>Kedvezmény</th>
+                            <th>Nettó</th>
+                            <th>Művelet</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="6" style="text-align:center;">Még nincs mentett számítás.</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
